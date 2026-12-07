@@ -32,6 +32,13 @@ h2 { margin: 0; color: var(--text); font-size: 27px; font-weight: 600; }
 .section-heading .eyebrow { margin-bottom: 5px; }
 .section-count { display: grid; min-width: 28px; height: 28px; place-items: center; border-radius: 99px; background: var(--surface-muted); color: var(--muted); font-size: 12px; font-weight: 700; }
 .package-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.device-status { color: #a84842; font-size: 9px; text-align: right; }
+.device-status.device-online { color: #187e61; }
+.door-state { display: flex; justify-content: space-between; margin-top: 15px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.door-state.door-open { background: #fff0ee; color: #a84842; }
+.door-state.door-closed { background: #e9f5ef; color: #26764e; }
+.component-meta { grid-column: 1 / -1; color: var(--muted); font-size: 9px !important; }
+.locker-stream-status { padding-top: 10px; border-top: 1px solid var(--border); }
 .package-card { min-width: 0; padding: 18px; }
 .package-top { align-items: flex-start; }
 .package-top .eyebrow { margin-bottom: 4px; font-size: 9px; }

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { Locker } from '../lockers/lockers.service';
 
-const API = 'http://localhost:4000/api';
+const API = '/api';
 
 export type PackageStatus = 'PENDING' | 'PICKED_UP';
 export type PackageSize = 'S' | 'M' | 'L';

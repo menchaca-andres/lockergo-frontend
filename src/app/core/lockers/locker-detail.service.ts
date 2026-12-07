@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Locker, DeviceStatus } from './lockers.service';
 
-const LOCKERS_API = 'http://localhost:4000/api/lockers';
+const LOCKERS_API = '/api/lockers';
 
 export interface LockerDetailState {
   locker: Locker;
@@ -113,6 +113,10 @@ export class LockerDetailService {
 
   state(id: number): Observable<LockerDetailState> {
     return this.http.get<LockerDetailState>(`${LOCKERS_API}/${id}/state`);
+  }
+
+  depositorState(id: number): Observable<LockerDetailState> {
+    return this.http.get<LockerDetailState>(`${LOCKERS_API}/${id}/depositor-state`);
   }
 
   readings(id: number, filters: LockerDataFilters = {}): Observable<LockerReadingPage> {

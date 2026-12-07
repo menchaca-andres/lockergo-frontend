@@ -4,11 +4,26 @@ import { BaseChartDirective, provideCharts, withDefaultRegisterables } from 'ng2
 import type { ChartConfiguration, ChartData } from 'chart.js';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Subscription, forkJoin } from 'rxjs';
 import { DashboardApiService, AdminDashboardOverview } from '../../core/dashboard/dashboard-api.service';
 import { DashboardLiveService, LiveStatus } from '../../core/dashboard/dashboard-live.service';
 import { LockerOverview, LockersService } from '../../core/lockers/lockers.service';
+import { LockerDetailService, LockerDetailState } from '../../core/lockers/locker-detail.service';
+import {
+  colorReadingDisplay,
+  formatEventLabel,
+  formatSensorValue
+} from '../../core/lockers/sensor-display';
 
 const DAY_LABELS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+type LockerComponentSnapshot = LockerDetailState['devices'][number]['components'][number];
+
+interface LockerSensorSummary {
+  lockerId: number;
+  lockerName: string;
+  components: LockerComponentSnapshot[];
+}
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -21,12 +36,41 @@ const DAY_LABELS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 export class AdminDashboardComponent implements OnInit, OnDestroy {
   readonly overview = signal<AdminDashboardOverview | null>(null);
   readonly lockers = signal<LockerOverview[]>([]);
+  readonly sensorSummaries = signal<LockerSensorSummary[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
+  readonly sensorLoading = signal(true);
+  readonly sensorError = signal('');
+  readonly sensorFilter = signal<'ALL' | 'ALERT' | 'COLOR' | 'VIBRATION' | 'DISTANCE'>('ALL');
   readonly liveStatus = signal<LiveStatus>('CONNECTING');
   readonly days = DAY_LABELS;
   readonly hours = Array.from({ length: 24 }, (_value, hour) => hour);
   readonly hasAlerts = computed(() => (this.overview()?.alerts.length ?? 0) > 0);
+  readonly vibrationAlertCount = computed(() =>
+    this.sensorSummaries().reduce(
+      (total, summary) => total + summary.components.filter((component) => this.isVibrationAlert(component)).length,
+      0
+    ) + (this.overview()?.recentEvents.filter((event) => event.type === 'VIBRATION_DETECTED').length ?? 0)
+  );
+  readonly filteredSensorSummaries = computed(() => {
+    const filter = this.sensorFilter();
+    return this.sensorSummaries()
+      .map((summary) => ({
+        ...summary,
+        components: summary.components.filter((component) => {
+          const key = component.key.toLowerCase();
+          const typeName = component.model.type.name.toLowerCase();
+          if (filter === 'ALL') return true;
+          if (filter === 'ALERT') {
+            return this.isVibrationAlert(component) || (component.latestReading?.quality && component.latestReading.quality !== 'OK');
+          }
+          if (filter === 'COLOR') return key.includes('color') || typeName.includes('color') || !!this.colorSwatch(component);
+          if (filter === 'VIBRATION') return key.includes('vibrat') || key.includes('sw') || typeName.includes('vibrac');
+          return key.includes('dist') || typeName.includes('dist');
+        })
+      }))
+      .filter((summary) => summary.components.length > 0);
+  });
   readonly totalActivityCount = computed(
     () => (this.overview()?.activityHeatmap ?? []).reduce((total, cell) => total + cell.count, 0)
   );
@@ -121,9 +165,11 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   private readonly api = inject(DashboardApiService);
   private readonly live = inject(DashboardLiveService);
   private readonly lockersApi = inject(LockersService);
+  private readonly lockerDetailApi = inject(LockerDetailService);
   private readonly streamDisposers = new Map<number, () => void>();
   private refreshTimer?: ReturnType<typeof setTimeout>;
   private pollTimer?: ReturnType<typeof setInterval>;
+  private sensorRequest?: Subscription;
   private destroyed = false;
 
   ngOnInit(): void {
@@ -135,8 +181,13 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     this.destroyed = true;
     for (const dispose of this.streamDisposers.values()) dispose();
     this.streamDisposers.clear();
+    this.sensorRequest?.unsubscribe();
     if (this.refreshTimer) clearTimeout(this.refreshTimer);
     if (this.pollTimer) clearInterval(this.pollTimer);
+  }
+
+  setSensorFilter(filter: 'ALL' | 'ALERT' | 'COLOR' | 'VIBRATION' | 'DISTANCE'): void {
+    this.sensorFilter.set(filter);
   }
 
   retry(): void {
@@ -169,19 +220,12 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     return `${DAY_LABELS[dayOfWeek]}, ${formatHour(hour)}:00–${formatHour(nextHour)}:00 ${timezone}: ${this.heatCount(dayOfWeek, hour)} aperturas`;
   }
 
+  hasSensorComponents(): boolean {
+    return this.sensorSummaries().some((summary) => summary.components.length > 0);
+  }
+
   eventLabel(type: string): string {
-    const labels: Record<string, string> = {
-      DOOR_OPENED: 'Puerta abierta',
-      DOOR_CLOSED: 'Puerta cerrada',
-      PACKAGE_DEPOSITED: 'Paquete depositado',
-      PACKAGE_PICKED_UP: 'Paquete recogido',
-      PACKET_DETECTED: 'Paquete detectado',
-      PACKET_REMOVED: 'Paquete retirado',
-      SENSOR_ERROR: 'Error de sensor',
-      SENSOR_OUT_OF_RANGE: 'Lectura fuera de rango',
-      SENSOR_RECOVERED: 'Sensor recuperado'
-    };
-    return labels[type] ?? type.replaceAll('_', ' ').toLowerCase();
+    return formatEventLabel(type);
   }
 
   alertLabel(type: string): string {
@@ -191,6 +235,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   }
 
   private loadDashboard(showLoading: boolean): void {
+    if (this.lockers().length > 0) this.loadSensorSummaries(this.lockers());
     if (showLoading) {
       this.loading.set(true);
       this.error.set('');
@@ -214,6 +259,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
         next: (lockers) => {
           if (this.destroyed) return;
           this.lockers.set(lockers);
+          this.loadSensorSummaries(lockers);
           for (const locker of lockers) {
             if (!locker.isActive || this.streamDisposers.has(locker.id_locker)) continue;
             const dispose = this.live.watchLocker(
@@ -231,6 +277,54 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     }
   }
 
+  private loadSensorSummaries(lockers: LockerOverview[]): void {
+    this.sensorRequest?.unsubscribe();
+    this.sensorError.set('');
+    if (lockers.length === 0) {
+      this.sensorSummaries.set([]);
+      this.sensorLoading.set(false);
+      return;
+    }
+
+    this.sensorLoading.set(true);
+    this.sensorRequest = forkJoin(
+      lockers.map((locker) => this.lockerDetailApi.state(locker.id_locker))
+    ).subscribe({
+      next: (states) => {
+        if (this.destroyed) return;
+        this.sensorSummaries.set(states.map((state) => ({
+          lockerId: state.locker.id_locker,
+          lockerName: state.locker.name,
+          components: state.devices.flatMap((device) =>
+            device.components.filter((component) => component.isEnabled)
+          )
+        })));
+        this.sensorLoading.set(false);
+      },
+      error: (error: unknown) => {
+        if (this.destroyed) return;
+        this.sensorError.set(this.sensorErrorMessage(error));
+        this.sensorLoading.set(false);
+      }
+    });
+  }
+
+  componentValue(component: LockerComponentSnapshot): string {
+    return formatSensorValue(component.latestReading, {
+      unit: component.model.type.unit,
+      key: component.key
+    });
+  }
+
+  colorSwatch(component: LockerComponentSnapshot): string | null {
+    return colorReadingDisplay(component.latestReading?.valueText)?.hex ?? null;
+  }
+
+  isVibrationAlert(component: LockerComponentSnapshot): boolean {
+    const key = component.key.toLowerCase();
+    return component.latestReading?.valueBool === true && (key.includes('vibrat') || key.includes('sw'));
+  }
+
   private scheduleRefresh(): void {
     if (this.refreshTimer) clearTimeout(this.refreshTimer);
     this.refreshTimer = setTimeout(() => this.loadDashboard(false), 300);
@@ -242,5 +336,13 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
       if (typeof error.error?.message === 'string') return error.error.message;
     }
     return 'No se pudo cargar el dashboard. Inténtalo de nuevo.';
+  }
+
+  private sensorErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 0) return 'No se pudieron cargar las lecturas de los componentes.';
+      if (typeof error.error?.message === 'string') return error.error.message;
+    }
+    return 'No se pudieron cargar las lecturas de los componentes.';
   }
 }

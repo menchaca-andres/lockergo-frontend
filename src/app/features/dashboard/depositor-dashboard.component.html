@@ -39,6 +39,61 @@
           </article>
         </section>
 
+        <section class="panel-section" aria-labelledby="locker-live-title">
+          <div class="section-heading">
+            <div><p class="eyebrow">ESTADO EN VIVO</p><h2 id="locker-live-title">Tus lockers</h2></div>
+            <span class="section-count">{{ lockerStates().length }}</span>
+          </div>
+          @if (lockerStateError()) {
+            <p class="form-error" role="status">{{ lockerStateError() }}</p>
+          }
+          @if (lockerStates().length > 0) {
+            <div class="package-grid">
+              @for (lockerState of lockerStates(); track lockerState.locker.id_locker) {
+                <article class="glass-card package-card">
+                  <div class="package-top">
+                    <div><h3>{{ lockerState.locker.name }}</h3><span class="eyebrow">{{ lockerState.locker.code }}</span></div>
+                    <span class="device-status" [class.device-online]="lockerState.deviceStatus === 'ONLINE'">
+                      {{ connectionLabel(lockerState.deviceStatus) }}
+                    </span>
+                  </div>
+                  <div
+                    class="door-state"
+                    [class.door-open]="lockerState.doorOpen === true"
+                    [class.door-closed]="lockerState.doorOpen === false"
+                    role="status"
+                  >
+                    <span>Última lectura de puerta</span>
+                    <strong>
+                      {{ lockerState.doorOpen === null ? 'Sin lectura' : lockerState.doorOpen ? 'Abierta' : 'Cerrada' }}
+                    </strong>
+                  </div>
+                  @if (lockerState.components.length > 0) {
+                    <div class="package-info">
+                      @for (component of lockerState.components; track component.id_component) {
+                        <span>{{ component.name }}</span>
+                        <strong>{{ componentValue(component) }}</strong>
+                        <small class="component-meta">
+                          {{ component.latestReading ? (component.latestReading.recordedAt | date:'short') + ' · ' + component.latestReading.quality : 'Sin lectura disponible' }}
+                        </small>
+                      }
+                    </div>
+                  } @else {
+                    <p class="no-component-readings">No hay lecturas de otros componentes disponibles.</p>
+                  }
+                  <p class="size-note locker-stream-status">{{ streamLabel(lockerState.locker.id_locker) }}</p>
+                </article>
+              }
+            </div>
+          } @else if (lockerStateLoading()) {
+            <div class="state-card" role="status"><span class="loader"></span><span>Cargando estado de los lockers…</span></div>
+          } @else if (pendingCount === 0) {
+            <div class="empty-card">
+              <p>El estado en vivo aparecerá cuando tengas paquetes pendientes en un locker.</p>
+            </div>
+          }
+        </section>
+
         <section class="panel-section">
           <div class="section-heading">
             <div><p class="eyebrow">SEGUIMIENTO</p><h2>Paquetes que entregaste</h2></div>

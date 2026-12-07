@@ -1,1 +1,46 @@
-<router-outlet />
+<div class="app-shell" [class.has-mobile-nav]="!!user()">
+  <router-outlet />
+
+  @if (showIosInstallBanner()) {
+    <aside class="ios-install-banner" role="region" aria-label="Instalar LockerGo en iPhone">
+      <img
+        src="assets/icons/apple-touch-icon.png"
+        alt="Ícono de LockerGo"
+        width="44"
+        height="44"
+        class="ios-install-icon"
+      />
+      <div class="ios-install-copy">
+        <strong>Instala LockerGo en tu iPhone</strong>
+        <p>Toca <strong>Compartir</strong> y luego <strong>Añadir a pantalla de inicio</strong>.</p>
+      </div>
+      <button
+        type="button"
+        class="ios-install-close"
+        aria-label="Cerrar aviso de instalación"
+        (click)="dismissInstallBanner()"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+    </aside>
+  }
+
+  @if (user()) {
+    <nav class="mobile-tabbar" aria-label="Navegación principal móvil">
+      <a routerLink="/app/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: false }">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+        <span>Panel</span>
+      </a>
+      @if (isAdmin()) {
+        <a routerLink="/app/admin" routerLinkActive="active">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7zm7.4-2.5c.04-.33.06-.66.06-1s-.02-.67-.06-1l2.1-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.4 7.4 0 0 0-1.73-1l-.38-2.65A.5.5 0 0 0 13.92 2h-3.84a.5.5 0 0 0-.49.42l-.38 2.65c-.61.25-1.19.58-1.73 1l-2.49-1a.5.5 0 0 0-.61.22l-2 3.46a.5.5 0 0 0 .12.64L4.6 11c-.04.33-.06.66-.06 1s.02.67.06 1l-2.1 1.65a.5.5 0 0 0-.12.64l2 3.46a.5.5 0 0 0 .61.22l2.49-1c.54.42 1.12.75 1.73 1l.38 2.65a.5.5 0 0 0 .49.42h3.84a.5.5 0 0 0 .49-.42l.38-2.65c.61-.25 1.19-.58 1.73-1l2.49 1a.5.5 0 0 0 .61-.22l2-3.46a.5.5 0 0 0-.12-.64L19.4 13z"/></svg>
+          <span>Admin</span>
+        </a>
+      }
+      <button type="button" (click)="logout()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5v3H3v4h7v3zm9-14h-7v2h7v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/></svg>
+        <span>Salir</span>
+      </button>
+    </nav>
+  }
+</div>

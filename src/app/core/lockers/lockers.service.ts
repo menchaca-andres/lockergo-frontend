@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
-const LOCKERS_API = 'http://localhost:4000/api/lockers';
+const LOCKERS_API = '/api/lockers';
 
 export interface Locker {
   id_locker: number;

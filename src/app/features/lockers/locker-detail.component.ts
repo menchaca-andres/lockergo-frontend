@@ -13,6 +13,11 @@ import {
   LockerEvent,
   Reading
 } from '../../core/lockers/locker-detail.service';
+import {
+  colorReadingDisplay,
+  formatEventLabel,
+  formatSensorValue
+} from '../../core/lockers/sensor-display';
 import { DeviceStatus } from '../../core/lockers/lockers.service';
 
 const DAY_LABELS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -149,12 +154,37 @@ export class LockerDetailComponent implements OnInit, OnDestroy {
     this.loadInitial();
   }
 
-  valueOf(reading: Pick<Reading, 'valueNum' | 'valueBool' | 'valueText' | 'payload'>, unit?: string | null): string {
-    if (reading.valueNum !== null) return `${reading.valueNum}${unit ? ` ${unit}` : ''}`;
-    if (reading.valueBool !== null) return reading.valueBool ? 'Sí' : 'No';
-    if (reading.valueText !== null) return reading.valueText;
-    if (reading.payload !== null) return JSON.stringify(reading.payload);
-    return 'Sin valor';
+  valueOf(
+    reading: Pick<Reading, 'valueNum' | 'valueBool' | 'valueText' | 'payload'>,
+    unit?: string | null,
+    key?: string | null
+  ): string {
+    return formatSensorValue(reading, { unit, key });
+  }
+
+  colorSwatch(valueText: string | null | undefined): string | null {
+    return colorReadingDisplay(valueText)?.hex ?? null;
+  }
+
+  isVibrationAlert(
+    reading: Pick<Reading, 'valueBool'>,
+    key?: string | null
+  ): boolean {
+    const normalized = (key ?? '').toLowerCase();
+    return reading.valueBool === true && (normalized.includes('vibrat') || normalized.includes('sw'));
+  }
+
+  eventLabel(type: string): string {
+    return formatEventLabel(type);
+  }
+
+  vibrationCount(): number {
+    return this.events().filter((event) => event.type === 'VIBRATION_DETECTED').length;
+  }
+
+  selectedReadingKey(): string | null {
+    const id = this.readingComponentId();
+    return this.readingComponents().find((component) => component.id_component === id)?.key ?? null;
   }
 
   doorOpenings(): number {

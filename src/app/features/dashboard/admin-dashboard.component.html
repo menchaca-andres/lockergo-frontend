@@ -1,7 +1,6 @@
 <section class="dashboard-content" aria-labelledby="dashboard-title">
   <div class="page-intro">
     <div>
-      <p class="eyebrow">VISTA GLOBAL · ADMINISTRACIÓN</p>
       <h1 id="dashboard-title">Control de operaciones</h1>
       <p>Estado de lockers y actividad de los últimos 30 días.</p>
     </div>
@@ -27,33 +26,108 @@
         <span class="kpi-label">Lockers en línea</span>
         <strong>{{ data.kpis.lockersOnline }}</strong>
         <span class="kpi-hint">de {{ data.kpis.lockersWithActiveDevices }} con dispositivo activo</span>
-        <span class="kpi-icon online-icon" aria-hidden="true">●</span>
+        <span class="kpi-icon online-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+        </span>
       </article>
       <article class="glass-card kpi-card">
         <span class="kpi-label">Puertas abiertas</span>
         <strong>{{ data.kpis.doorsOpenNow }}</strong>
         <span class="kpi-hint">estado actual reportado</span>
-        <span class="kpi-icon warning-icon" aria-hidden="true">↗</span>
+        <span class="kpi-icon warning-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>
+        </span>
       </article>
       <article class="glass-card kpi-card">
         <span class="kpi-label">Paquetes pendientes</span>
         <strong>{{ data.kpis.pendingPackages }}</strong>
         <span class="kpi-hint">depositados y por retirar</span>
-        <span class="kpi-icon package-icon" aria-hidden="true">□</span>
+        <span class="kpi-icon package-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>
+        </span>
       </article>
       <article class="glass-card kpi-card">
         <span class="kpi-label">Aperturas de hoy</span>
         <strong>{{ data.kpis.doorOpeningsToday }}</strong>
         <span class="kpi-hint">desde las 00:00 UTC</span>
-        <span class="kpi-icon activity-icon" aria-hidden="true">⌁</span>
+        <span class="kpi-icon activity-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </span>
       </article>
+      <article class="glass-card kpi-card">
+        <span class="kpi-label">Alertas y vibración</span>
+        <strong>{{ data.alerts.length + vibrationAlertCount() }}</strong>
+        <span class="kpi-hint">{{ data.alerts.length }} activas · {{ vibrationAlertCount() }} vibraciones</span>
+        <span class="kpi-icon warning-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </span>
+      </article>
+    </section>
+
+    <section class="glass-card table-card sensor-overview" aria-labelledby="sensor-overview-title">
+      <div class="panel-heading">
+        <div>
+          <h2 id="sensor-overview-title">Sensores por locker</h2>
+        </div>
+        <div class="filter-chips" role="group" aria-label="Filtrar sensores">
+          <button type="button" class="filter-chip" [class.active]="sensorFilter() === 'ALL'" [attr.aria-pressed]="sensorFilter() === 'ALL'" (click)="setSensorFilter('ALL')">Todos</button>
+          <button type="button" class="filter-chip" [class.active]="sensorFilter() === 'ALERT'" [attr.aria-pressed]="sensorFilter() === 'ALERT'" (click)="setSensorFilter('ALERT')">Con alertas</button>
+          <button type="button" class="filter-chip" [class.active]="sensorFilter() === 'COLOR'" [attr.aria-pressed]="sensorFilter() === 'COLOR'" (click)="setSensorFilter('COLOR')">Color</button>
+          <button type="button" class="filter-chip" [class.active]="sensorFilter() === 'VIBRATION'" [attr.aria-pressed]="sensorFilter() === 'VIBRATION'" (click)="setSensorFilter('VIBRATION')">Vibración</button>
+          <button type="button" class="filter-chip" [class.active]="sensorFilter() === 'DISTANCE'" [attr.aria-pressed]="sensorFilter() === 'DISTANCE'" (click)="setSensorFilter('DISTANCE')">Distancia</button>
+        </div>
+      </div>
+      @if (sensorError()) {
+        <p class="inline-empty" role="alert">{{ sensorError() }}</p>
+      } @else if (sensorLoading()) {
+        <p class="inline-empty" role="status">Cargando lecturas de los componentes…</p>
+      } @else if (sensorSummaries().length === 0) {
+        <p class="inline-empty">No hay lockers disponibles para mostrar lecturas.</p>
+      } @else if (!hasSensorComponents()) {
+        <p class="inline-empty">No hay componentes habilitados para mostrar.</p>
+      } @else if (filteredSensorSummaries().length === 0) {
+        <p class="inline-empty">Ningún sensor coincide con el filtro seleccionado.</p>
+      } @else {
+        <div class="locker-sensor-grid">
+          @for (summary of filteredSensorSummaries(); track summary.lockerId) {
+            <article class="locker-sensor-card">
+              <div class="locker-sensor-head">
+                <a [routerLink]="['/app/lockers', summary.lockerId]">{{ summary.lockerName }}</a>
+                <span>{{ summary.components.length }} sensores</span>
+              </div>
+              <div class="locker-sensor-list">
+                @for (component of summary.components; track component.id_component) {
+                  <div class="locker-sensor-row">
+                    <div>
+                      <strong>{{ component.name }}</strong>
+                      <small>{{ component.model.type.name }}</small>
+                    </div>
+                    @if (component.latestReading; as reading) {
+                      <div class="locker-sensor-val">
+                        <span class="sensor-pill" [class.vibration-alert]="isVibrationAlert(component)">
+                          @if (colorSwatch(component); as swatch) {
+                            <span class="color-swatch" [style.background-color]="swatch" aria-hidden="true"></span>
+                          }
+                          {{ componentValue(component) }}
+                        </span>
+                        <small>{{ reading.recordedAt | date:'short' }} · {{ reading.quality }}</small>
+                      </div>
+                    } @else {
+                      <span class="locker-sensor-empty">Sin datos</span>
+                    }
+                  </div>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
     </section>
 
     <section class="main-grid">
       <article class="glass-card heatmap-card">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow">MOVIMIENTO · 30 DÍAS</p>
             <h2>Actividad por día y hora</h2>
           </div>
           <span class="unit-label">
@@ -91,7 +165,6 @@
       <article class="glass-card chart-card">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow">RANKING · 30 DÍAS</p>
             <h2>Lockers con más movimiento</h2>
           </div>
           <span class="unit-label">Aperturas</span>
@@ -116,7 +189,6 @@
       <article class="glass-card chart-card package-chart-card">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow">INVENTARIO</p>
             <h2>Paquetes por estado</h2>
           </div>
         </div>
@@ -138,7 +210,6 @@
       <article class="glass-card chart-card package-chart-card">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow">MEDICIÓN ULTRASÓNICA</p>
             <h2>Medidas de paquetes</h2>
           </div>
           <span class="unit-label">Altura · cm (máx. 20)</span>
@@ -164,7 +235,6 @@
       <article class="glass-card alert-card">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow">ATENCIÓN</p>
             <h2>Alertas</h2>
           </div>
           <span class="count-pill" [class.has-alerts]="hasAlerts()">{{ data.alerts.length }}</span>
@@ -173,7 +243,9 @@
           <ul class="alert-list">
             @for (alert of data.alerts.slice(0, 6); track $index) {
               <li>
-                <span class="alert-mark" [class.critical]="alert.severity === 'CRITICAL'" aria-hidden="true">!</span>
+                <span class="alert-mark" [class.critical]="alert.severity === 'CRITICAL'" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </span>
                 <span class="alert-copy">
                   <strong>{{ alertLabel(alert.type) }}</strong>
                   <small>{{ alert.locker.name }} · {{ alert.locker.code }}</small>
@@ -192,7 +264,6 @@
       <article class="glass-card table-card">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow">EN TIEMPO REAL</p>
             <h2>Eventos recientes</h2>
           </div>
         </div>
@@ -220,7 +291,6 @@
       <article class="glass-card table-card">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow">ÚLTIMOS REGISTROS</p>
             <h2>Paquetes recientes</h2>
           </div>
         </div>

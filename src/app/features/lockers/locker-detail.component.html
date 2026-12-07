@@ -22,8 +22,8 @@
           <h1>{{ detail.locker.name }}</h1>
           <p class="subtitle">{{ detail.locker.code }} · {{ detail.locker.location || 'Ubicación no especificada' }}</p>
         </div>
-        <div class="connection" [class.disconnected]="streamStatus() !== 'LIVE'">
-          <span class="connection-dot"></span>
+        <div class="connection" [class.disconnected]="streamStatus() !== 'LIVE'" role="status" aria-atomic="true">
+          <span class="connection-dot" aria-hidden="true"></span>
           {{ streamStatus() === 'LIVE' ? 'En vivo' : streamStatus() === 'CONNECTING' ? 'Conectando…' : streamStatus() === 'UNAVAILABLE' ? 'Sin actualización en vivo' : 'Reconectando…' }}
         </div>
       </div>
@@ -67,6 +67,11 @@
                 <span>Sensores de distancia</span>
                 <strong>{{ report.liveDistance.length }}</strong>
                 <small>Lecturas actuales disponibles</small>
+              </article>
+              <article class="analytics-kpi">
+                <span>Vibraciones</span>
+                <strong>{{ vibrationCount() }}</strong>
+                <small>Eventos recientes (SW-420)</small>
               </article>
             </div>
 
@@ -214,7 +219,12 @@
                         <div><strong>{{ component.name }}</strong><small>{{ component.model.type.name }} · {{ component.key }}</small></div>
                         @if (component.latestReading; as reading) {
                           <div class="current-value" [class.quality-error]="reading.quality !== 'OK'">
-                            <strong>{{ valueOf(reading, component.model.type.unit) }}</strong>
+                            <strong class="sensor-pill" [class.vibration-alert]="isVibrationAlert(reading, component.key)">
+                              @if (colorSwatch(reading.valueText); as swatch) {
+                                <span class="color-swatch" [style.background-color]="swatch" aria-hidden="true"></span>
+                              }
+                              {{ valueOf(reading, component.model.type.unit, component.key) }}
+                            </strong>
                             <small>{{ reading.recordedAt | date:'short' }} · {{ reading.quality }}</small>
                           </div>
                         } @else {
@@ -234,7 +244,7 @@
         <section class="section panel">
           <div class="section-heading">
             <div>
-              <h2>Historial de lecturas</h2>
+              <h2 id="readings-heading">Historial de lecturas</h2>
               <p>Lecturas del componente seleccionado, ordenadas de más recientes a más antiguas.</p>
             </div>
             @if (readingComponents().length > 0) {
@@ -257,14 +267,22 @@
           } @else if (readings().length === 0) {
             <div class="empty-card">Todavía no hay lecturas para este componente.</div>
           } @else {
-            <div class="table-wrap">
-              <table>
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="readings-heading">
+              <table class="responsive-readings-table">
+                <caption class="sr-only">Historial de lecturas del componente seleccionado</caption>
                 <thead><tr><th>Fecha</th><th>Valor</th><th>Calidad</th><th>Tipo</th></tr></thead>
                 <tbody>
                   @for (reading of readings(); track reading.id_reading) {
                     <tr>
                       <td>{{ reading.recordedAt | date:'short' }}</td>
-                      <td>{{ valueOf(reading) }}</td>
+                      <td>
+                        <span class="sensor-pill" [class.vibration-alert]="isVibrationAlert(reading, selectedReadingKey())">
+                          @if (colorSwatch(reading.valueText); as swatch) {
+                            <span class="color-swatch" [style.background-color]="swatch" aria-hidden="true"></span>
+                          }
+                          {{ valueOf(reading, null, selectedReadingKey()) }}
+                        </span>
+                      </td>
                       <td><span class="quality" [class.quality-error]="reading.quality !== 'OK'">{{ reading.quality }}</span></td>
                       <td>
                         @if (reading.purpose === 'DOOR_CLOSE') {
@@ -305,7 +323,7 @@
                 <li>
                   <span class="event-marker" [class.critical]="event.severity === 'CRITICAL'" [class.warning]="event.severity === 'WARNING'"></span>
                   <div>
-                    <div class="event-title"><strong>{{ event.type }}</strong><span>{{ event.severity }}</span></div>
+                    <div class="event-title"><strong>{{ eventLabel(event.type) }}</strong><span>{{ event.severity }}</span></div>
                     <p>{{ event.component?.name || 'Sistema' }} · {{ event.createdAt | date:'short' }}</p>
                     @if (event.detail) { <small>{{ event.detail | json }}</small> }
                   </div>

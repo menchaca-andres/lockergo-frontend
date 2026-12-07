@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
 import { AuthResponse, AuthUser, LoginCredentials } from './auth.models';
 
-const AUTH_API = 'http://localhost:4000/api/auth';
+const AUTH_API = '/api/auth';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
